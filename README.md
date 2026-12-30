@@ -1,10 +1,16 @@
-# NearMount — Android
+# <img src="docs/assets/nearmount-icon.png" alt="NearMount icon" width="32" /> NearMount — Android
 
 **Cross-device drive access.** Expose your device's storage as a drive on a computer on the same local network. Windows is supported today; Linux and macOS support is planned.
 
 - **Source repository:** `NearMount/nearmount-android`
 - **Windows client:** [NearMount/nearmount-windows](https://github.com/NearMount/nearmount-windows)
 - **Releases:** [GitHub Releases](https://github.com/NearMount/nearmount-android/releases)
+
+## Screenshots
+
+| Android | Windows |
+| :---: | :---: |
+| <img src="docs/screenshots/android.png" alt="NearMount on Android" width="260" /> | <img src="docs/screenshots/windows.png" alt="NearMount on Windows" width="520" /> |
 
 ## Features
 
