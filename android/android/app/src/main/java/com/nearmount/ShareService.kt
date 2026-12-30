@@ -1,0 +1,146 @@
+package com.nearmount
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import com.nearmount.language.AppLanguage
+
+/**
+ * Keeps the process (and therefore the QUIC server) alive while the screen is
+ * off. Android 15+ caps `dataSync` services at 6h/24h, so this uses the
+ * unrestricted `specialUse` type.
+ */
+class ShareService : Service() {
+    companion object {
+        const val CHANNEL_ID = "nearmount_share"
+        private const val NOTIFICATION_ID = 4242
+
+        fun start(context: Context) {
+            SharePrefs.setEnabled(context, true)
+            val intent = Intent(context, ShareService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+
+        fun stop(context: Context) {
+            SharePrefs.setEnabled(context, false)
+            context.stopService(Intent(context, ShareService::class.java))
+        }
+    }
+
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
+
+    private fun acquireLocks() {
+        if (wakeLock == null) {
+            // Keep the CPU and Wi-Fi path alive while the screen sleeps.
+            // Battery optimization exemption is requested separately from the UI.
+            val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NearMount:share").apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        }
+        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        if (wifiLock == null) {
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+            } else {
+                @Suppress("DEPRECATION")
+                WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            }
+            wifiLock = try {
+                wifi.createWifiLock(mode, "NearMountShareWifi").apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+            } catch (_: SecurityException) {
+                null
+            } catch (_: RuntimeException) {
+                null
+            }
+        }
+    }
+
+    private fun releaseLocks() {
+        wifiLock?.let { if (it.isHeld) it.release() }
+        wifiLock = null
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        AppLanguage.init(applicationContext)
+        ApprovalBridge.attach(applicationContext)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // A user stop clears the preference; Android may still deliver a
+        // sticky restart, which must not resurrect sharing behind the user's back.
+        if (!SharePrefs.isEnabled(applicationContext)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "NearMount paylaşımı",
+                NotificationManager.IMPORTANCE_LOW,
+            )
+            channel.setShowBadge(false)
+            manager.createNotificationChannel(channel)
+        }
+
+        // If Android restarts a sticky service after killing the process, bring
+        // the native server back instead of leaving a notification with no server.
+        if (!ServerState.running && hasAllFilesAccess()) {
+            NativeCore().startServer(sharedStoragePath(this), DevicePrefs.deviceName(this), 4242)
+            ServerState.running = true
+        }
+
+        val contentIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("NearMount")
+            .setContentText(AppLanguage.tr("Paylaşım etkin — Diğer cihazlar aynı ağ üzerinden bu cihaza bağlanabilir."))
+            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentIntent(contentIntent)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setOnlyAlertOnce(true)
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+
+        startForeground(NOTIFICATION_ID, notification)
+        acquireLocks()
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        ServerState.running = false
+        NativeCore().stopServer()
+        releaseLocks()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+}
