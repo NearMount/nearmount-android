@@ -7,11 +7,11 @@ class NativeCore {
         }
     }
 
-    external fun startServer(storagePath: String, deviceName: String, port: Int)
+    external fun startServer(storagePath: String, statePath: String, deviceName: String, port: Int)
     external fun stopServer()
     external fun clientCount(): Int
     external fun decideAccess(granted: Boolean, code: String?, trust: Boolean)
-    external fun forgetTrustedClient(storagePath: String, clientId: String)
+    external fun forgetTrustedClient(statePath: String, clientId: String)
 }
 
 /** Process-wide server state, so activity recreation does not start it twice. */

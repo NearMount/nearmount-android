@@ -15,6 +15,7 @@ import android.os.PowerManager
 import android.os.StatFs
 import android.os.SystemClock
 import android.provider.Settings
+import java.io.File
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -98,6 +99,25 @@ fun sharedStoragePath(context: Context): String =
     } else {
         (context.getExternalFilesDir(null) ?: context.filesDir).absolutePath
     }
+
+fun privateStatePath(context: Context): String = context.filesDir.absolutePath
+
+private val PRIVATE_STATE_FILES = listOf("identity.json", "tls-key.pem", "trusted-clients")
+
+fun migrateLegacyState(context: Context, legacyRoot: String) {
+    val privateDir = File(context.filesDir, ".nearmount")
+    val legacyDir = File(legacyRoot, ".nearmount")
+    if (runCatching { legacyDir.canonicalPath == privateDir.canonicalPath }.getOrDefault(false)) return
+    if (!privateDir.exists() && legacyDir.isDirectory) {
+        privateDir.mkdirs()
+        PRIVATE_STATE_FILES.forEach { name ->
+            val source = File(legacyDir, name)
+            if (source.isFile) runCatching { source.copyTo(File(privateDir, name), overwrite = true) }
+        }
+    }
+    PRIVATE_STATE_FILES.forEach { name -> runCatching { File(legacyDir, name).delete() } }
+    if (legacyDir.isDirectory && legacyDir.list()?.isEmpty() == true) runCatching { legacyDir.delete() }
+}
 
 fun requestAllFilesAccess(context: Context) {
     val appIntent = Intent(
@@ -226,8 +246,10 @@ fun NearMountDashboard(nativeCore: NativeCore, context: Context, autostart: Bool
         }
         requestNotificationPermissionIfNeeded()
         sharedRoot = sharedStoragePath(context)
+        migrateLegacyState(context, sharedRoot)
+        val stateRoot = privateStatePath(context)
         ShareService.start(context)
-        nativeCore.startServer(sharedRoot, deviceName, 4242)
+        nativeCore.startServer(sharedRoot, stateRoot, deviceName, 4242)
         ServerState.running = true
         isRunning = true
         startedAt = SystemClock.elapsedRealtime()
@@ -451,7 +473,7 @@ fun NearMountDashboard(nativeCore: NativeCore, context: Context, autostart: Bool
         } else if (showSavedDevices) {
             SavedDevicesScreen(
                 nativeCore = nativeCore,
-                sharedRoot = sharedRoot,
+                stateRoot = privateStatePath(context),
                 onBack = { showSavedDevices = false },
             )
         } else {

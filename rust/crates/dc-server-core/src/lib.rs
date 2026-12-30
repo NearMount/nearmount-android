@@ -174,6 +174,8 @@ impl TrustedClients {
 
 pub struct ServerConfig {
     pub storage_path: PathBuf,
+    /// Private app state directory holding identity, TLS key and trusted clients.
+    pub state_path: PathBuf,
     pub device_name: String,
     pub port: u16,
     /// Absolute protocol paths that must be refused even when the OS allows
@@ -252,7 +254,7 @@ impl Drop for TrackedConnection {
 pub async fn start_server(config: ServerConfig, control: ServerControl) -> anyhow::Result<()> {
     info!("Starting NearMount server on port {}", config.port);
 
-    let identity_dir = config.storage_path.join(".nearmount");
+    let identity_dir = config.state_path.join(".nearmount");
     if !identity_dir.exists() {
         std::fs::create_dir_all(&identity_dir)?;
     }
@@ -850,6 +852,7 @@ mod tests {
 
         let config = ServerConfig {
             storage_path: root.clone(),
+            state_path: root.clone(),
             device_name: "stop-test".into(),
             port,
             denied_prefixes: Vec::new(),
@@ -944,6 +947,7 @@ mod tests {
         });
         let config = ServerConfig {
             storage_path: root.clone(),
+            state_path: root.clone(),
             device_name: "secure-test".into(),
             port,
             denied_prefixes: Vec::new(),

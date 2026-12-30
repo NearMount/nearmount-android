@@ -55,9 +55,9 @@ private data class TrustedClient(
 )
 
 /** Reads trusted desktop identities and display names stored by the server core. */
-private fun loadTrustedClients(sharedRoot: String): List<TrustedClient> =
+private fun loadTrustedClients(stateRoot: String): List<TrustedClient> =
     runCatching {
-        val file = File(File(sharedRoot, ".nearmount"), "trusted-clients")
+        val file = File(File(stateRoot, ".nearmount"), "trusted-clients")
         if (!file.isFile) return@runCatching emptyList()
         file.readLines()
             .mapNotNull { line ->
@@ -83,12 +83,12 @@ private fun loadTrustedClients(sharedRoot: String): List<TrustedClient> =
 @Composable
 fun SavedDevicesScreen(
     nativeCore: NativeCore,
-    sharedRoot: String,
+    stateRoot: String,
     onBack: () -> Unit,
 ) {
-    var clients by remember(sharedRoot) { mutableStateOf(loadTrustedClients(sharedRoot)) }
-    var selectionMode by remember(sharedRoot) { mutableStateOf(false) }
-    var selectedIds by remember(sharedRoot) { mutableStateOf(emptySet<String>()) }
+    var clients by remember(stateRoot) { mutableStateOf(loadTrustedClients(stateRoot)) }
+    var selectionMode by remember(stateRoot) { mutableStateOf(false) }
+    var selectedIds by remember(stateRoot) { mutableStateOf(emptySet<String>()) }
 
     fun exitSelection() {
         selectionMode = false
@@ -103,9 +103,9 @@ fun SavedDevicesScreen(
 
     fun forgetSelected() {
         selectedIds.forEach { id ->
-            runCatching { nativeCore.forgetTrustedClient(sharedRoot, id) }
+            runCatching { nativeCore.forgetTrustedClient(stateRoot, id) }
         }
-        clients = loadTrustedClients(sharedRoot)
+        clients = loadTrustedClients(stateRoot)
         exitSelection()
     }
 
@@ -227,9 +227,9 @@ fun SavedDevicesScreen(
                                     },
                                     onForget = {
                                         runCatching {
-                                            nativeCore.forgetTrustedClient(sharedRoot, client.id)
+                                            nativeCore.forgetTrustedClient(stateRoot, client.id)
                                         }
-                                        clients = loadTrustedClients(sharedRoot)
+                                        clients = loadTrustedClients(stateRoot)
                                     },
                                 )
                             }

@@ -47,6 +47,7 @@ pub extern "system" fn Java_com_nearmount_NativeCore_startServer(
     mut env: JNIEnv,
     _class: JClass,
     storage_path: JString,
+    state_path: JString,
     device_name: JString,
     port: jint,
 ) {
@@ -56,6 +57,13 @@ pub extern "system" fn Java_com_nearmount_NativeCore_startServer(
         Ok(value) => value.into(),
         Err(e) => {
             error!("FFI: invalid storage path: {e}");
+            return;
+        }
+    };
+    let state_path: String = match env.get_string(&state_path) {
+        Ok(value) => value.into(),
+        Err(e) => {
+            error!("FFI: invalid state path: {e}");
             return;
         }
     };
@@ -149,7 +157,7 @@ pub extern "system" fn Java_com_nearmount_NativeCore_startServer(
     });
 
     let trusted = std::sync::Arc::new(dc_server_core::TrustedClients::new(
-        PathBuf::from(&storage_path)
+        PathBuf::from(&state_path)
             .join(".nearmount")
             .join("trusted-clients"),
     ));
@@ -164,6 +172,7 @@ pub extern "system" fn Java_com_nearmount_NativeCore_startServer(
     let handle = RUNTIME.spawn(async move {
         let config = dc_server_core::ServerConfig {
             storage_path: PathBuf::from(storage_path),
+            state_path: PathBuf::from(state_path),
             device_name,
             port,
             // Other apps' data/obb stay unreachable even with MANAGE.
@@ -265,18 +274,18 @@ pub extern "system" fn Java_com_nearmount_NativeCore_clientCount(
 pub extern "system" fn Java_com_nearmount_NativeCore_forgetTrustedClient(
     mut env: JNIEnv,
     _class: JClass,
-    storage_path: JString,
+    state_path: JString,
     client_id: JString,
 ) {
-    let Ok(storage_path) = env.get_string(&storage_path) else {
+    let Ok(state_path) = env.get_string(&state_path) else {
         return;
     };
-    let storage_path: String = storage_path.into();
+    let state_path: String = state_path.into();
     let Ok(client_id) = env.get_string(&client_id) else {
         return;
     };
     let client_id: String = client_id.into();
-    let path = PathBuf::from(&storage_path)
+    let path = PathBuf::from(&state_path)
         .join(".nearmount")
         .join("trusted-clients");
     let active = TRUSTED

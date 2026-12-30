@@ -109,7 +109,9 @@ class ShareService : Service() {
         // If Android restarts a sticky service after killing the process, bring
         // the native server back instead of leaving a notification with no server.
         if (!ServerState.running && hasAllFilesAccess()) {
-            NativeCore().startServer(sharedStoragePath(this), DevicePrefs.deviceName(this), 4242)
+            val root = sharedStoragePath(this)
+            migrateLegacyState(this, root)
+            NativeCore().startServer(root, privateStatePath(this), DevicePrefs.deviceName(this), 4242)
             ServerState.running = true
         }
 
