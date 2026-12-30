@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nearmount.NativeCore
 import com.nearmount.R
+import com.nearmount.SecureStore
 import com.nearmount.language.AppLanguage
 import com.nearmount.language.Keys
 import com.nearmount.ui.LocalizedText as Text
@@ -55,25 +56,25 @@ private data class TrustedClient(
 )
 
 /** Reads trusted desktop identities and display names stored by the server core. */
-private fun loadTrustedClients(stateRoot: String): List<TrustedClient> =
-    runCatching {
-        val file = File(File(stateRoot, ".nearmount"), "trusted-clients")
-        if (!file.isFile) return@runCatching emptyList()
-        file.readLines()
-            .mapNotNull { line ->
-                val parts = line.split('\t', limit = 2)
-                val id = parts[0].trim()
-                if (id.isEmpty()) {
-                    null
-                } else {
-                    TrustedClient(
-                        id = id,
-                        name = parts.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() },
-                    )
-                }
+private fun loadTrustedClients(stateRoot: String): List<TrustedClient> {
+    val file = File(File(stateRoot, ".nearmount"), "trusted-clients")
+    val text = runCatching { SecureStore.readText(file.absolutePath) }.getOrNull() ?: return emptyList()
+    return text.lineSequence()
+        .mapNotNull { line ->
+            val parts = line.split('\t', limit = 2)
+            val id = parts[0].trim()
+            if (id.isEmpty()) {
+                null
+            } else {
+                TrustedClient(
+                    id = id,
+                    name = parts.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() },
+                )
             }
-            .distinctBy { it.id }
-    }.getOrDefault(emptyList())
+        }
+        .distinctBy { it.id }
+        .toList()
+}
 
 /**
  * Saved trusted devices: a single grouped tonal surface with standard list

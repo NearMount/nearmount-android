@@ -61,17 +61,46 @@ fn clean_client_name(name: &str) -> String {
         .to_string()
 }
 
+/// File access used for private server state. Android supplies an
+/// AndroidKeyStore-backed AES-GCM implementation through JNI; desktop tests
+/// use the plain filesystem implementation.
+pub trait SecureFiles: Send + Sync {
+    fn read_text(&self, path: &Path) -> std::io::Result<String>;
+    fn write_text(&self, path: &Path, text: &str) -> std::io::Result<()>;
+}
+
+pub struct PlainFiles;
+
+impl SecureFiles for PlainFiles {
+    fn read_text(&self, path: &Path) -> std::io::Result<String> {
+        std::fs::read_to_string(path)
+    }
+
+    fn write_text(&self, path: &Path, text: &str) -> std::io::Result<()> {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(path, text)
+    }
+}
+
 /// Client identities explicitly trusted from the phone approval sheet.
 /// The store keeps the client's display name alongside its identity; legacy
 /// ID-only files remain readable and receive a name on the next connection.
 pub struct TrustedClients {
     path: PathBuf,
     clients: RwLock<HashMap<String, String>>,
+    files: Arc<dyn SecureFiles>,
 }
 
 impl TrustedClients {
     pub fn new(path: PathBuf) -> Self {
-        let clients = std::fs::read_to_string(&path)
+        Self::with_store(path, Arc::new(PlainFiles))
+    }
+
+    pub fn with_store(path: PathBuf, files: Arc<dyn SecureFiles>) -> Self {
+        let clients = files
+            .read_text(&path)
             .map(|text| {
                 text.lines()
                     .filter_map(|line| {
@@ -95,6 +124,7 @@ impl TrustedClients {
         Self {
             path,
             clients: RwLock::new(clients),
+            files,
         }
     }
 
@@ -151,9 +181,6 @@ impl TrustedClients {
     }
 
     fn save(&self, clients: &HashMap<String, String>) {
-        if let Some(parent) = self.path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
         let mut entries: Vec<_> = clients.iter().collect();
         entries.sort_by(|a, b| a.0.cmp(b.0));
         let text: String = entries
@@ -166,7 +193,7 @@ impl TrustedClients {
                 }
             })
             .collect();
-        if let Err(error) = std::fs::write(&self.path, text) {
+        if let Err(error) = self.files.write_text(&self.path, &text) {
             warn!("could not save trusted clients to {}: {error}", self.path.display());
         }
     }
@@ -184,6 +211,8 @@ pub struct ServerConfig {
     /// None keeps the old auto-accept behaviour (desktop/tests).
     pub approval: Option<Approval>,
     pub trusted: Arc<TrustedClients>,
+    /// Storage codec for identity, TLS key and trusted clients.
+    pub files: Arc<dyn SecureFiles>,
 }
 
 /// Handle used by the host (Android JNI / tests) to stop sharing cleanly:
@@ -259,17 +288,27 @@ pub async fn start_server(config: ServerConfig, control: ServerControl) -> anyho
         std::fs::create_dir_all(&identity_dir)?;
     }
     let identity_path = identity_dir.join("identity.json");
-    let identity = Identity::load_or_generate(&identity_path)?;
+    let identity: Identity = if identity_path.exists() {
+        let data = config.files.read_text(&identity_path)?;
+        serde_json::from_str(&data)?
+    } else {
+        let identity = Identity::generate();
+        let data = serde_json::to_string(&identity)?;
+        config.files.write_text(&identity_path, &data)?;
+        identity
+    };
     let device_id = hex::encode(&identity.public_key);
 
     // Keep the TLS key stable so clients can pin the public key; only the
     // certificate is re-issued (new serial/validity) on every start.
     let key_path = identity_dir.join("tls-key.pem");
     let key_pair = if key_path.exists() {
-        rcgen::KeyPair::from_pem(&std::fs::read_to_string(&key_path)?)?
+        let pem = config.files.read_text(&key_path)?;
+        rcgen::KeyPair::from_pem(&pem)?
     } else {
         let generated = rcgen::KeyPair::generate()?;
-        std::fs::write(&key_path, generated.serialize_pem())?;
+        let pem = generated.serialize_pem();
+        config.files.write_text(&key_path, &pem)?;
         generated
     };
     let cert = rcgen::CertificateParams::new(vec!["nearmount".to_string()])?
@@ -858,6 +897,7 @@ mod tests {
             denied_prefixes: Vec::new(),
             approval: None,
             trusted: Arc::new(TrustedClients::new(root.join("trusted-clients"))),
+            files: Arc::new(PlainFiles),
         };
         let control = ServerControl::default();
         let task = tokio::spawn({
@@ -953,6 +993,7 @@ mod tests {
             denied_prefixes: Vec::new(),
             approval: Some(approval),
             trusted: Arc::new(TrustedClients::new(root.join("trusted-clients"))),
+            files: Arc::new(PlainFiles),
         };
         let control = ServerControl::default();
         let task = tokio::spawn({

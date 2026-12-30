@@ -1,7 +1,10 @@
 use jni::JNIEnv;
-use jni::objects::{JClass, JObject, JString, JValue};
+use jni::JavaVM;
+use jni::objects::{GlobalRef, JClass, JObject, JString, JValue};
 use jni::sys::jint;
-use std::path::PathBuf;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::Mutex;
@@ -32,6 +35,121 @@ static RUNNING: AtomicBool = AtomicBool::new(false);
 /// Pending access decision; the Kotlin dialog resolves it.
 static APPROVAL: Lazy<Mutex<Option<Sender<dc_server_core::ApprovalDecision>>>> =
     Lazy::new(|| Mutex::new(None));
+
+/// File codec backed by Kotlin's AndroidKeyStore AES-GCM SecureStore.
+struct AndroidSecureFiles {
+    vm: JavaVM,
+    class: GlobalRef,
+}
+
+impl AndroidSecureFiles {
+    fn new(vm: JavaVM, class: GlobalRef) -> Self {
+        Self { vm, class }
+    }
+
+    fn jni_error(env: &mut JNIEnv, error: jni::errors::Error) -> io::Error {
+        let _ = env.exception_clear();
+        io::Error::other(error.to_string())
+    }
+
+    fn read_text_impl(&self, path: &Path) -> io::Result<String> {
+        let path_text = path.to_str().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidInput, "secure path is not UTF-8")
+        })?;
+        let mut env = self
+            .vm
+            .attach_current_thread()
+            .map_err(|error| io::Error::other(error.to_string()))?;
+        let jpath = match env.new_string(path_text) {
+            Ok(value) => value,
+            Err(error) => return Err(Self::jni_error(&mut env, error)),
+        };
+        let class = unsafe { JClass::from_raw(self.class.as_obj().as_raw()) };
+        let result = match env.call_static_method(
+            class,
+            "readText",
+            "(Ljava/lang/String;)Ljava/lang/String;",
+            &[JValue::Object(&jpath)],
+        ) {
+            Ok(value) => value,
+            Err(error) => return Err(Self::jni_error(&mut env, error)),
+        };
+        let object = match result.l() {
+            Ok(value) => value,
+            Err(error) => return Err(Self::jni_error(&mut env, error)),
+        };
+        if object.is_null() {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "secure state file not found",
+            ));
+        }
+        let jstr = unsafe { JString::from_raw(object.as_raw()) };
+        match env.get_string(&jstr) {
+            Ok(value) => Ok(value.into()),
+            Err(error) => Err(Self::jni_error(&mut env, error)),
+        }
+    }
+
+    fn write_text_impl(&self, path: &Path, text: &str) -> io::Result<()> {
+        let path_text = path.to_str().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidInput, "secure path is not UTF-8")
+        })?;
+        let mut env = self
+            .vm
+            .attach_current_thread()
+            .map_err(|error| io::Error::other(error.to_string()))?;
+        let jpath = match env.new_string(path_text) {
+            Ok(value) => value,
+            Err(error) => return Err(Self::jni_error(&mut env, error)),
+        };
+        let jtext = match env.new_string(text) {
+            Ok(value) => value,
+            Err(error) => return Err(Self::jni_error(&mut env, error)),
+        };
+        let class = unsafe { JClass::from_raw(self.class.as_obj().as_raw()) };
+        if let Err(error) = env.call_static_method(
+            class,
+            "writeText",
+            "(Ljava/lang/String;Ljava/lang/String;)V",
+            &[JValue::Object(&jpath), JValue::Object(&jtext)],
+        ) {
+            return Err(Self::jni_error(&mut env, error));
+        }
+        Ok(())
+    }
+}
+
+impl dc_server_core::SecureFiles for AndroidSecureFiles {
+    fn read_text(&self, path: &Path) -> io::Result<String> {
+        self.read_text_impl(path)
+    }
+
+    fn write_text(&self, path: &Path, text: &str) -> io::Result<()> {
+        self.write_text_impl(path, text)
+    }
+}
+
+fn android_secure_files(env: &mut JNIEnv) -> Option<Arc<dyn dc_server_core::SecureFiles>> {
+    let vm = match env.get_java_vm() {
+        Ok(vm) => vm,
+        Err(error) => {
+            error!("FFI: no JavaVM for secure store: {error}");
+            return None;
+        }
+    };
+    let class = match env
+        .find_class("com/nearmount/SecureStore")
+        .and_then(|class| env.new_global_ref(class))
+    {
+        Ok(class) => class,
+        Err(error) => {
+            error!("FFI: secure store unavailable: {error}");
+            return None;
+        }
+    };
+    Some(Arc::new(AndroidSecureFiles::new(vm, class)))
+}
 
 fn init_logging() {
     static INIT: std::sync::Once = std::sync::Once::new();
@@ -83,6 +201,13 @@ pub extern "system" fn Java_com_nearmount_NativeCore_startServer(
 
     info!("FFI: Starting server: {device_name} on port {port} sharing {storage_path}");
 
+    let files = match android_secure_files(&mut env) {
+        Some(files) => files,
+        None => {
+            RUNNING.store(false, Ordering::SeqCst);
+            return;
+        }
+    };
     let vm = match env.get_java_vm() {
         Ok(vm) => vm,
         Err(e) => {
@@ -156,10 +281,11 @@ pub extern "system" fn Java_com_nearmount_NativeCore_startServer(
         }
     });
 
-    let trusted = std::sync::Arc::new(dc_server_core::TrustedClients::new(
+    let trusted = std::sync::Arc::new(dc_server_core::TrustedClients::with_store(
         PathBuf::from(&state_path)
             .join(".nearmount")
             .join("trusted-clients"),
+        files.clone(),
     ));
     if let Ok(mut slot) = TRUSTED.lock() {
         *slot = Some(trusted.clone());
@@ -179,6 +305,7 @@ pub extern "system" fn Java_com_nearmount_NativeCore_startServer(
             denied_prefixes: vec!["/Android/data".into(), "/Android/obb".into()],
             approval: Some(approval),
             trusted,
+            files,
         };
         let result = dc_server_core::start_server(config, control).await;
         if SERVER_GENERATION.load(Ordering::SeqCst) == generation {
@@ -295,6 +422,11 @@ pub extern "system" fn Java_com_nearmount_NativeCore_forgetTrustedClient(
         .filter(|trusted| trusted.path() == path);
     match active {
         Some(trusted) => trusted.remove(client_id.trim()),
-        None => dc_server_core::TrustedClients::new(path).remove(client_id.trim()),
+        None => {
+            let Some(files) = android_secure_files(&mut env) else {
+                return;
+            };
+            dc_server_core::TrustedClients::with_store(path, files).remove(client_id.trim());
+        }
     }
 }

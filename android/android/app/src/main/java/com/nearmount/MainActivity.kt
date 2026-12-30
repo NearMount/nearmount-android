@@ -115,6 +115,10 @@ fun migrateLegacyState(context: Context, legacyRoot: String) {
             if (source.isFile) runCatching { source.copyTo(File(privateDir, name), overwrite = true) }
         }
     }
+    PRIVATE_STATE_FILES.forEach { name ->
+        val target = File(privateDir, name)
+        if (target.isFile) runCatching { SecureStore.readText(target.absolutePath) }
+    }
     PRIVATE_STATE_FILES.forEach { name -> runCatching { File(legacyDir, name).delete() } }
     if (legacyDir.isDirectory && legacyDir.list()?.isEmpty() == true) runCatching { legacyDir.delete() }
 }
