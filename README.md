@@ -43,6 +43,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-android-release.
 
 Output: `dist/android/NearMount-0.1.0.apk`
 
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md) for how NearMount handles data and permissions.
+
 ## License
 
 NearMount is distributed under the MIT License — `Copyright (c) 2026 Metin Altıkardeş`. See [LICENSE](LICENSE).
