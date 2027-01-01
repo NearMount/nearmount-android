@@ -257,6 +257,7 @@ fun NearMountDashboard(nativeCore: NativeCore, context: Context, autostart: Bool
         ServerState.running = true
         isRunning = true
         startedAt = SystemClock.elapsedRealtime()
+        NearMountTileService.requestUpdate(context)
         log("Paylaşım başlatıldı.")
     }
 
@@ -268,6 +269,7 @@ fun NearMountDashboard(nativeCore: NativeCore, context: Context, autostart: Bool
         isRunning = false
         clients = 0
         uptimeMs = 0
+        NearMountTileService.requestUpdate(context)
         log("Paylaşım durduruldu.")
     }
 

@@ -1,6 +1,8 @@
 package com.nearmount
 
 import android.app.PendingIntent
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -11,6 +13,17 @@ import android.service.quicksettings.TileService
  * Quick Settings tile that starts or stops sharing without opening the app.
  */
 class NearMountTileService : TileService() {
+    companion object {
+        /** Ask the system to call onStartListening so the tile matches app state. */
+        fun requestUpdate(context: Context) {
+            val component = ComponentName(context.applicationContext, NearMountTileService::class.java)
+            TileService.requestListeningState(context.applicationContext, component)
+        }
+
+        private fun isSharingActive(context: Context): Boolean =
+            hasAllFilesAccess() && SharePrefs.isEnabled(context)
+    }
+
     override fun onStartListening() {
         super.onStartListening()
         updateTile()
@@ -28,6 +41,8 @@ class NearMountTileService : TileService() {
             NativeCore().stopServer()
             ShareService.stop(this)
             ServerState.running = false
+            updateTile()
+            requestUpdate(this)
         } else if (!hasAllFilesAccess()) {
             val intent = Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -43,15 +58,17 @@ class NearMountTileService : TileService() {
                 @Suppress("DEPRECATION")
                 startActivityAndCollapse(intent)
             }
+            updateTile()
         } else {
             ShareService.start(this)
+            updateTile()
+            requestUpdate(this)
         }
-        updateTile()
     }
 
     private fun updateTile() {
         val tile = qsTile ?: return
-        val active = ServerState.running && SharePrefs.isEnabled(this)
+        val active = isSharingActive(this)
         tile.state = if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = "NearMount"
         tile.icon = Icon.createWithResource(this, R.drawable.ic_qs_nearmount)

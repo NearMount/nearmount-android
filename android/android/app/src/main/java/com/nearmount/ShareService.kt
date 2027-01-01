@@ -113,6 +113,7 @@ class ShareService : Service() {
             migrateLegacyState(this, root)
             NativeCore().startServer(root, privateStatePath(this), DevicePrefs.deviceName(this), 4242)
             ServerState.running = true
+            NearMountTileService.requestUpdate(applicationContext)
         }
 
         val contentIntent = PendingIntent.getActivity(
@@ -125,6 +126,7 @@ class ShareService : Service() {
             .setContentTitle("NearMount")
             .setContentText(AppLanguage.tr("Paylaşım etkin — Diğer cihazlar aynı ağ üzerinden bu cihaza bağlanabilir."))
             .setSmallIcon(R.drawable.ic_notification_nearmount)
+            .setColorized(false)
             .setContentIntent(contentIntent)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOnlyAlertOnce(true)
@@ -140,6 +142,7 @@ class ShareService : Service() {
     override fun onDestroy() {
         ServerState.running = false
         NativeCore().stopServer()
+        NearMountTileService.requestUpdate(applicationContext)
         releaseLocks()
         super.onDestroy()
     }
