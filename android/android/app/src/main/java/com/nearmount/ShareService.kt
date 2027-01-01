@@ -7,11 +7,11 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import com.nearmount.language.AppLanguage
 
@@ -25,6 +25,7 @@ class ShareService : Service() {
         const val CHANNEL_ID = "nearmount_share_v2"
         private const val LEGACY_CHANNEL_ID = "nearmount_share"
         private const val NOTIFICATION_ID = 4242
+        const val ACTION_STOP = "com.nearmount.action.STOP_SHARING"
 
         fun start(context: Context) {
             SharePrefs.setEnabled(context, true)
@@ -90,6 +91,11 @@ class ShareService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stop(this)
+            return START_NOT_STICKY
+        }
+
         // A user stop clears the preference; Android may still deliver a
         // sticky restart, which must not resurrect sharing behind the user's back.
         if (!SharePrefs.isEnabled(applicationContext)) {
@@ -127,14 +133,32 @@ class ShareService : Service() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val stopIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, ShareService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val title = "NearMount"
+        val body = AppLanguage.tr("Paylaşım etkin — Diğer cihazlar aynı ağ üzerinden bu cihaza bağlanabilir.")
+        val contentView = RemoteViews(packageName, R.layout.notification_sharing).apply {
+            setImageViewResource(R.id.notification_icon, R.mipmap.ic_launcher)
+            setTextViewText(R.id.notification_title, title)
+            setTextViewText(R.id.notification_text, body)
+            setTextViewText(R.id.notification_stop, "Kapat")
+            setOnClickPendingIntent(R.id.notification_content, contentIntent)
+            setOnClickPendingIntent(R.id.notification_stop, stopIntent)
+        }
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("NearMount")
-            .setContentText(AppLanguage.tr("Paylaşım etkin — Diğer cihazlar aynı ağ üzerinden bu cihaza bağlanabilir."))
+            .setContentTitle(title)
+            .setContentText(body)
             .setSmallIcon(R.drawable.ic_notification_nearmount)
-            .setLargeIcon(BitmapFactory.decodeResource(resources, R.drawable.ic_notification_nearmount_large))
+            .setCustomContentView(contentView)
+            .setCustomBigContentView(contentView)
+            .addAction(R.drawable.ic_action_close, "Kapat", stopIntent)
             .setColor(0xFF0F6CBD.toInt())
             .setColorized(false)
-            .setContentIntent(contentIntent)
+            .setContentIntent(stopIntent)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
