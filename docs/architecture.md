@@ -1,6 +1,6 @@
 # NearMount — Architecture (Android)
 
-> As-built architecture of `NearMount 0.1.0`. The Android app exposes device storage over
+> As-built architecture of `NearMount 0.1.1`. The Android app exposes device storage over
 > a local network; the Windows client mounts it as a drive. Windows is supported today;
 > Linux and macOS support is planned. For build and release steps see [README.md](../README.md).
 

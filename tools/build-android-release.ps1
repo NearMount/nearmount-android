@@ -2,7 +2,7 @@
 # Requires keystore.properties and a release keystore in NEARMOUNT_SIGNING_DIR (outside the repo).
 # Output: dist\android\NearMount-<Version>.apk
 param(
-    [string]$Version = "0.1.0",
+    [string]$Version = "0.1.1",
     [switch]$SkipNative
 )
 

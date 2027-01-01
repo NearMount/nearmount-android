@@ -38,10 +38,10 @@ The signing key is stored outside the repository and pointed to by `NEARMOUNT_SI
 
 ```powershell
 $env:NEARMOUNT_SIGNING_DIR = "$env:USERPROFILE\NearMount\signing"
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-android-release.ps1 -Version 0.1.0
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-android-release.ps1 -Version 0.1.1
 ```
 
-Output: `dist/android/NearMount-0.1.0.apk`
+Output: `dist/android/NearMount-0.1.1.apk`
 
 ## Privacy
 

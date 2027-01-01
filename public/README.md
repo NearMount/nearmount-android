@@ -7,11 +7,11 @@ public/
 ├── README.md
 ├── manifest.json
 ├── latest/manifest.json
-└── releases/0.1.0/
+└── releases/0.1.1/
     ├── RELEASE_NOTES.md
     ├── manifest.json
     ├── android/
-    │   ├── NearMount-0.1.0.apk
+    │   ├── NearMount-0.1.1.apk
     │   └── SHA256SUMS.txt
     └── licenses/
         └── LICENSE.txt           NearMount · MIT · Metin Altıkardeş

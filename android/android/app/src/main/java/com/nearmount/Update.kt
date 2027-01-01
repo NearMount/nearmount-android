@@ -59,7 +59,7 @@ class UpdatePreferences(context: Context) {
 fun appVersionName(context: Context): String =
     runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    }.getOrNull() ?: "0.1.0"
+    }.getOrNull() ?: "0.1.1"
 
 fun stripVersionPrefix(value: String): String = value.trim().trimStart('v', 'V')
 

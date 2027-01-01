@@ -1,19 +1,19 @@
 {
     "schema":  1,
     "product":  "NearMount",
-    "version":  "0.1.0",
+    "version":  "0.1.1",
     "platform":  "android",
     "license":  "MIT",
     "copyright":  "Copyright (c) 2026 Metin Altıkardeş",
     "repository":  "https://github.com/NearMount/nearmount-android",
     "artifact":  {
-                     "path":  "releases/0.1.0/android/NearMount-0.1.0.apk",
-                     "sha256":  "3efcb59fcb00daad3a42457b9a20ad85db61c63b3ce98cce04aeed36d7b9e8b7",
-                     "size":  17796978,
-                     "sums":  "releases/0.1.0/android/SHA256SUMS.txt"
+                     "path":  "releases/0.1.1/android/NearMount-0.1.1.apk",
+                     "sha256":  "c62645def378685d01f52aec815767c66906908931967f030c5158f877b23e4a",
+                     "size":  17790166,
+                     "sums":  "releases/0.1.1/android/SHA256SUMS.txt"
                  },
     "licenses":  {
-                     "nearMount":  "releases/0.1.0/licenses/LICENSE.txt"
+                     "nearMount":  "releases/0.1.1/licenses/LICENSE.txt"
                  },
-    "releaseNotes":  "releases/0.1.0/RELEASE_NOTES.md"
+    "releaseNotes":  "releases/0.1.1/RELEASE_NOTES.md"
 }
