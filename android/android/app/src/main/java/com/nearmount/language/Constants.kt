@@ -136,6 +136,7 @@ object Keys {
     const val K132_SECILENLERI_SIL = "Seçilenleri sil"
     const val K133_CIHAZ_SECILDI = "{0} cihaz seçildi"
     const val K134_TOPLU_SEC = "Toplu seç"
+    const val K135_KAPAT = "Kapat"
 }
 
 object Catalog {
@@ -274,6 +275,7 @@ object Catalog {
     "Seçilenleri sil" to Keys.K132_SECILENLERI_SIL,
     "{0} cihaz seçildi" to Keys.K133_CIHAZ_SECILDI,
     "Toplu seç" to Keys.K134_TOPLU_SEC,
+    "Kapat" to Keys.K135_KAPAT,
     )
 
     val KEY_TO_TR: Map<String, String> = mapOf(
@@ -411,5 +413,6 @@ object Catalog {
     Keys.K132_SECILENLERI_SIL to "Seçilenleri sil",
     Keys.K133_CIHAZ_SECILDI to "{0} cihaz seçildi",
     Keys.K134_TOPLU_SEC to "Toplu seç",
+    Keys.K135_KAPAT to "Kapat",
     )
 }

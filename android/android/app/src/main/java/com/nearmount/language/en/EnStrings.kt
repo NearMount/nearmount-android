@@ -139,5 +139,6 @@ object EnStrings {
     Keys.K132_SECILENLERI_SIL to "Delete selected",
     Keys.K133_CIHAZ_SECILDI to "{0} selected",
     Keys.K134_TOPLU_SEC to "Select all",
+    Keys.K135_KAPAT to "Stop",
     )
 }

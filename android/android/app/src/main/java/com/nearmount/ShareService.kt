@@ -14,6 +14,7 @@ import android.os.PowerManager
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import com.nearmount.language.AppLanguage
+import com.nearmount.language.Keys
 
 /**
  * Keeps the process (and therefore the QUIC server) alive while the screen is
@@ -145,7 +146,7 @@ class ShareService : Service() {
             setImageViewResource(R.id.notification_icon, R.mipmap.ic_launcher)
             setTextViewText(R.id.notification_title, title)
             setTextViewText(R.id.notification_text, body)
-            setTextViewText(R.id.notification_stop, "Kapat")
+            setTextViewText(R.id.notification_stop, AppLanguage.tr(Keys.K135_KAPAT))
             setOnClickPendingIntent(R.id.notification_content, contentIntent)
             setOnClickPendingIntent(R.id.notification_stop, stopIntent)
         }
@@ -155,7 +156,7 @@ class ShareService : Service() {
             .setSmallIcon(R.drawable.ic_notification_nearmount)
             .setCustomContentView(contentView)
             .setCustomBigContentView(contentView)
-            .addAction(R.drawable.ic_action_close, "Kapat", stopIntent)
+            .addAction(R.drawable.ic_action_close, AppLanguage.tr(Keys.K135_KAPAT), stopIntent)
             .setColor(0xFF0F6CBD.toInt())
             .setColorized(false)
             .setContentIntent(stopIntent)
