@@ -124,7 +124,7 @@ class ShareService : Service() {
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("NearMount")
             .setContentText(AppLanguage.tr("Paylaşım etkin — Diğer cihazlar aynı ağ üzerinden bu cihaza bağlanabilir."))
-            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setSmallIcon(R.drawable.ic_notification_nearmount)
             .setContentIntent(contentIntent)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOnlyAlertOnce(true)

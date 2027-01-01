@@ -8,8 +8,8 @@
     "repository":  "https://github.com/NearMount/nearmount-android",
     "artifact":  {
                      "path":  "releases/0.1.0/android/NearMount-0.1.0.apk",
-                     "sha256":  "a5e488c8f70040879cf33f365ce4ef5e9fe9013909b417b82ac68b7b9e6f1b24",
-                     "size":  17791246,
+                     "sha256":  "c890f2ce7c67fb2d9f4b93f59172a2c45a363b3cf177a9e0994c07df2d12223a",
+                     "size":  17796998,
                      "sums":  "releases/0.1.0/android/SHA256SUMS.txt"
                  },
     "licenses":  {
