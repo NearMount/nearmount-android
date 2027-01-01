@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="docs/screenshots/android.png" alt="NearMount on Android" width="300" />
+  <img src="docs/screenshots/in-control-center.png" alt="NearMount in control center" width="300" />
 </p>
 
 ## Features
@@ -18,7 +19,7 @@
 - Quick and secure pairing; in secure mode the QR code is shown on the host computer screen only
 - Explicit file-access and battery-optimization permission controls
 - Connected client, storage summary and recent activity
-- Interface language: **English** (default) and **Türkçe** (About → Language)
+- Interface language: **English** (default) and **Turkish** (About → Language)
 
 ## Installation
 

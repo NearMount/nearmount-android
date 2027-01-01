@@ -137,6 +137,9 @@ object Keys {
     const val K133_CIHAZ_SECILDI = "{0} cihaz seçildi"
     const val K134_TOPLU_SEC = "Toplu seç"
     const val K135_KAPAT = "Kapat"
+    const val K136_YEREL_AG_ARAYUZ_ADRESLERI = "Yerel ağ arayüzü adresleri"
+    const val K137_IMZALI_CIHAZ_KIMLIGI = "İmzalı cihaz kimliği"
+    const val K138_NEARMOUNT_PAYLASIMI = "NearMount paylaşımı"
 }
 
 object Catalog {
@@ -276,6 +279,9 @@ object Catalog {
     "{0} cihaz seçildi" to Keys.K133_CIHAZ_SECILDI,
     "Toplu seç" to Keys.K134_TOPLU_SEC,
     "Kapat" to Keys.K135_KAPAT,
+    "Yerel ağ arayüzü adresleri" to Keys.K136_YEREL_AG_ARAYUZ_ADRESLERI,
+    "İmzalı cihaz kimliği" to Keys.K137_IMZALI_CIHAZ_KIMLIGI,
+    "NearMount paylaşımı" to Keys.K138_NEARMOUNT_PAYLASIMI,
     )
 
     val KEY_TO_TR: Map<String, String> = mapOf(
@@ -414,5 +420,8 @@ object Catalog {
     Keys.K133_CIHAZ_SECILDI to "{0} cihaz seçildi",
     Keys.K134_TOPLU_SEC to "Toplu seç",
     Keys.K135_KAPAT to "Kapat",
+    Keys.K136_YEREL_AG_ARAYUZ_ADRESLERI to "Yerel ağ arayüzü adresleri",
+    Keys.K137_IMZALI_CIHAZ_KIMLIGI to "İmzalı cihaz kimliği",
+    Keys.K138_NEARMOUNT_PAYLASIMI to "NearMount paylaşımı",
     )
 }

@@ -108,7 +108,7 @@ class ShareService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "NearMount paylaşımı",
+                AppLanguage.tr("NearMount paylaşımı"),
                 NotificationManager.IMPORTANCE_DEFAULT,
             )
             channel.setShowBadge(false)

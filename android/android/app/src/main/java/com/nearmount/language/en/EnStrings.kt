@@ -140,5 +140,8 @@ object EnStrings {
     Keys.K133_CIHAZ_SECILDI to "{0} selected",
     Keys.K134_TOPLU_SEC to "Select all",
     Keys.K135_KAPAT to "Stop",
+    Keys.K136_YEREL_AG_ARAYUZ_ADRESLERI to "Local network interface addresses",
+    Keys.K137_IMZALI_CIHAZ_KIMLIGI to "Signed device identity",
+    Keys.K138_NEARMOUNT_PAYLASIMI to "NearMount sharing",
     )
 }
