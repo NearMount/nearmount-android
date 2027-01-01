@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
@@ -21,7 +22,8 @@ import com.nearmount.language.AppLanguage
  */
 class ShareService : Service() {
     companion object {
-        const val CHANNEL_ID = "nearmount_share"
+        const val CHANNEL_ID = "nearmount_share_v2"
+        private const val LEGACY_CHANNEL_ID = "nearmount_share"
         private const val NOTIFICATION_ID = 4242
 
         fun start(context: Context) {
@@ -100,10 +102,13 @@ class ShareService : Service() {
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 "NearMount paylaşımı",
-                NotificationManager.IMPORTANCE_LOW,
+                NotificationManager.IMPORTANCE_DEFAULT,
             )
             channel.setShowBadge(false)
+            channel.setSound(null, null)
+            channel.enableVibration(false)
             manager.createNotificationChannel(channel)
+            manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
         }
 
         // If Android restarts a sticky service after killing the process, bring
@@ -126,12 +131,14 @@ class ShareService : Service() {
             .setContentTitle("NearMount")
             .setContentText(AppLanguage.tr("Paylaşım etkin — Diğer cihazlar aynı ağ üzerinden bu cihaza bağlanabilir."))
             .setSmallIcon(R.drawable.ic_notification_nearmount)
+            .setLargeIcon(BitmapFactory.decodeResource(resources, R.drawable.ic_notification_nearmount_large))
+            .setColor(0xFF0F6CBD.toInt())
             .setColorized(false)
             .setContentIntent(contentIntent)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
         startForeground(NOTIFICATION_ID, notification)
