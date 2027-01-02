@@ -50,4 +50,4 @@ See [PRIVACY.md](PRIVACY.md) for how NearMount handles data and permissions.
 
 ## License
 
-NearMount is distributed under the MIT License — `Copyright (c) 2026 Metin Altıkardeş`. See [LICENSE](LICENSE).
+NearMount is distributed under the MIT License — `Copyright (c) 2027 Metin Altıkardeş`. See [LICENSE](LICENSE).
